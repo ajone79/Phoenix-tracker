@@ -1486,5 +1486,53 @@
     "maxOpsLevel": 80,
     "repeatType": "none",
     "manual": true
+  },
+  {
+    "id": 900094,
+    "title": "🌏 APAC Infinite Incursions: December 5 ⚠️",
+    "description": "Infinite Incursions returns and will run for 24 hours, using the same staggered start times as the previous run. Servers are matched 1v1; players can relocate bases to the server they are invading.",
+    "imageUrl": null,
+    "startUTC": "2026-12-05T09:00:00.000Z",
+    "endUTC": "2026-12-06T09:00:00.000Z",
+    "eventType": "pvp",
+    "eventSubType": null,
+    "eventFormat": "RLB",
+    "priority": "incursion",
+    "minOpsLevel": 25,
+    "maxOpsLevel": null,
+    "repeatType": "none",
+    "manual": true
+  },
+  {
+    "id": 900095,
+    "title": "🇪🇺 E.U. Infinite Incursions: December 5 ⚠️",
+    "description": "Infinite Incursions returns and will run for 24 hours, using the same staggered start times as the previous run. Servers are matched 1v1; players can relocate bases to the server they are invading.",
+    "imageUrl": null,
+    "startUTC": "2026-12-05T16:00:00.000Z",
+    "endUTC": "2026-12-06T16:00:00.000Z",
+    "eventType": "pvp",
+    "eventSubType": null,
+    "eventFormat": "RLB",
+    "priority": "incursion",
+    "minOpsLevel": 25,
+    "maxOpsLevel": null,
+    "repeatType": "none",
+    "manual": true
+  },
+  {
+    "id": 900096,
+    "title": "🇺🇸 U.S. Infinite Incursions: December 5 ⚠️",
+    "description": "Infinite Incursions returns and will run for 24 hours, using the same staggered start times as the previous run. Servers are matched 1v1; players can relocate bases to the server they are invading.",
+    "imageUrl": null,
+    "startUTC": "2026-12-05T21:00:00.000Z",
+    "endUTC": "2026-12-06T21:00:00.000Z",
+    "eventType": "pvp",
+    "eventSubType": null,
+    "eventFormat": "RLB",
+    "priority": "incursion",
+    "minOpsLevel": 25,
+    "maxOpsLevel": null,
+    "repeatType": "none",
+    "manual": true
   }
 ]
