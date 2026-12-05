@@ -39,10 +39,10 @@ const fmt=r=>`[${r.name} S:${r.s} X:${r.x} Y:${r.y}]`;
 
 function parse(line){
   const m=line.trim().replace(/^\[|\]$/g,"").trim()
-    .match(/^(.+?)\s*:?\s+S:\s*(\d+)\s+X:\s*(-?\d+)\s+Y:\s*(-?\d+)$/i);
+    .match(/^(.+?)\s*:?\s+S:\s*(\d+)\s+X:\s*(-?\d+(?:\.\d+)?)\s+Y:\s*(-?\d+(?:\.\d+)?)$/i);
   if(!m)return null;
   const name=m[1].replace(/[\[\]]/g,"").replace(/:$/,"").trim();
-  return name&&name.length<=60?{server,name,s:+m[2],x:+m[3],y:+m[4]}:null;
+  return name&&name.length<=60?{server,name,s:+m[2],x:m[3],y:m[4]}:null;
 }
 
 function render(){
