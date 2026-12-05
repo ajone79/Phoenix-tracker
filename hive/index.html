@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hive Coords</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3}
+main{max-width:640px;margin:auto;padding:12px}
+button,textarea{font:inherit;border-radius:8px;border:1px solid #30363d;background:#161b22;color:inherit}
+button{padding:12px;cursor:pointer}
+.tabs{display:flex;gap:8px}.tabs button{flex:1}
+.tabs button.on,#add{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.row{display:block;width:100%;margin-top:8px;text-align:left;font-family:ui-monospace,monospace;font-size:14px}
+.row.done{background:#238636}
+textarea{width:100%;box-sizing:border-box;padding:10px;margin-top:24px}
+#add{width:100%;margin-top:8px}
+#msg{min-height:1.4em;white-space:pre-line}
+</style>
+</head>
+<body>
+<main>
+<h2>Hive Coords</h2>
+<div class="tabs"><button data-s="home">Home server</button><button data-s="away" class="on">Away server</button></div>
+<p>Tap to copy</p>
+<div id="list">Loading…</div>
+<textarea id="in" rows="4" placeholder="Add to this tab, one per line:&#10;Station Housing Name S:12345 X:100 Y:-200"></textarea>
+<button id="add"></button>
+<p id="msg" role="status"></p>
+</main>
+<script>
+const URL_="https://eageecodtuyjjoxjswfn.supabase.co/rest/v1/hive_coords";
+const KEY="sb_publishable_BGZDprytDm1ieYa4Y9XQxw_eK0dAQsL";
+const H={apikey:KEY,"Content-Type":"application/json"};
+const $=id=>document.getElementById(id);
+const tabs=[...document.querySelectorAll(".tabs button")];
+let server="away",rows=[];
+const fmt=r=>`[${r.name} S:${r.s} X:${r.x} Y:${r.y}]`;
+
+function parse(line){
+  const m=line.trim().replace(/^\[|\]$/g,"").trim()
+    .match(/^(.+?)\s*:?\s+S:\s*(\d+)\s+X:\s*(-?\d+)\s+Y:\s*(-?\d+)$/i);
+  if(!m)return null;
+  const name=m[1].replace(/[\[\]]/g,"").replace(/:$/,"").trim();
+  return name&&name.length<=60?{server,name,s:+m[2],x:+m[3],y:+m[4]}:null;
+}
+
+function render(){
+  $("add").textContent=`Add to ${server} server`;
+  const mine=rows.filter(r=>r.server===server);
+  $("list").replaceChildren(...mine.map(r=>{
+    const b=document.createElement("button");
+    b.className="row";b.textContent=fmt(r);
+    b.onclick=()=>copy(fmt(r),b);
+    return b;
+  }));
+  if(!mine.length)$("list").textContent="Nothing here yet.";
+}
+
+async function copy(t,b){
+  try{await navigator.clipboard.writeText(t)}
+  catch{
+    const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();
+    const ok=document.execCommand("copy");a.remove();
+    if(!ok){$("msg").textContent="Copy failed";return}
+  }
+  b.classList.add("done");b.textContent="Copied ✓";
+  setTimeout(()=>{b.classList.remove("done");b.textContent=t},900);
+}
+
+async function load(){
+  try{
+    const r=await fetch(URL_+"?select=server,name,s,x,y&order=id",{headers:H});
+    if(!r.ok)throw 0;
+    rows=await r.json();render();
+  }catch{$("list").textContent="Couldn't load. Refresh to try again."}
+}
+
+$("add").onclick=async()=>{
+  const lines=$("in").value.split("\n").filter(l=>l.trim());
+  if(!lines.length)return;
+  $("add").disabled=true;
+  const bad=[];let added=0,dup=0;
+  for(const l of lines){
+    const row=parse(l);
+    if(!row){bad.push(l);continue}
+    try{
+      const r=await fetch(URL_,{method:"POST",headers:H,body:JSON.stringify(row)});
+      if(r.ok)added++;else if(r.status===409)dup++;else bad.push(l);
+    }catch{bad.push(l)}
+  }
+  $("in").value=bad.join("\n");
+  $("msg").textContent=`Added ${added}`+(dup?`, ${dup} already there`:"")+(bad.length?`\n${bad.length} not added, check the format`:"");
+  $("add").disabled=false;
+  load();
+};
+
+tabs.forEach(b=>b.onclick=()=>{
+  server=b.dataset.s;$("msg").textContent="";
+  tabs.forEach(t=>t.classList.toggle("on",t===b));
+  render();
+});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+render();load();
+</script>
+</body>
+</html>
