@@ -35,5 +35,10 @@ jobs:
             echo "No changes to commit"
           else
             git commit -m "Update game events data ($(date -u +'%Y-%m-%d %H:%M UTC'))"
-            git push
+            for i in 1 2 3 4; do
+              git pull --rebase -X theirs origin main && git push && exit 0
+              echo "Push attempt $i failed, retrying"
+              sleep $((i * 5))
+            done
+            exit 1
           fi
