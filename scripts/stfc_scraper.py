@@ -63,11 +63,29 @@ def merge_manual(slim, manual):
     return slim + kept, dropped
 
 
+def load_previous():
+    """Events from the last run without the hand-written/backup ones (those are rebuilt every run)."""
+    try:
+        with open(OUT_FILE, encoding="utf-8") as f:
+            return [e for e in json.load(f).get("events", []) if not e.get("manual")]
+    except (OSError, ValueError):
+        return []
+
+
 def main():
-    response = requests.get(URL, headers=HEADERS, timeout=30)
-    response.raise_for_status()
-    raw_events = response.json()
-    print(f"Fetched {len(raw_events)} events from stfc.cfd")
+    try:
+        response = requests.get(URL, headers=HEADERS, timeout=30)
+        response.raise_for_status()
+        raw_events = response.json()
+        print(f"Fetched {len(raw_events)} events from stfc.cfd")
+    except Exception as exc:  # noqa: BLE001 - stfc.cfd being down must not stop the backup sources
+        raw_events = None
+        print(f"stfc.cfd unavailable ({exc}); keeping its events from the last run")
+
+    if raw_events is None:
+        slim = load_previous()
+        print(f"{len(slim)} events kept from {OUT_FILE}")
+        return finish(slim)
 
     filtered = [
         e for e in raw_events
@@ -94,6 +112,10 @@ def main():
             "repeatType": e.get("repeatType", "none"),
         })
 
+    return finish(slim)
+
+
+def finish(slim):
     if os.path.exists(MANUAL_FILE):
         with open(MANUAL_FILE, encoding="utf-8") as f:
             manual = json.load(f)
@@ -108,6 +130,15 @@ def main():
         print(f"{len(backup) - dropped} events added from the official Discord post ({dropped} already known)")
     except Exception as exc:  # noqa: BLE001 - a Discord/Supabase hiccup must not stop the scrape
         print(f"Discord backup skipped: {exc}")
+
+    # Second backup source: the hand-maintained live calendar on stfc.phd. Never fatal.
+    try:
+        import phd_calendar
+        extra = phd_calendar.fetch_events()
+        slim, dropped = phd_calendar.merge(slim, extra)
+        print(f"{len(extra) - dropped} events added from stfc.phd ({dropped} already known)")
+    except Exception as exc:  # noqa: BLE001
+        print(f"stfc.phd backup skipped: {exc}")
 
     slim.sort(key=lambda e: e["startUTC"] or "")
 
