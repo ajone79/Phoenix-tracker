@@ -72,6 +72,15 @@ def load_previous():
         return []
 
 
+def load_previous_phd():
+    """stfc.phd events from the last run, used when stfc.phd cannot be reached."""
+    try:
+        with open(OUT_FILE, encoding="utf-8") as f:
+            return [e for e in json.load(f).get("events", []) if e.get("source") == "stfc.phd"]
+    except (OSError, ValueError):
+        return []
+
+
 def main():
     try:
         response = requests.get(URL, headers=HEADERS, timeout=30)
@@ -139,6 +148,12 @@ def finish(slim):
         print(f"{len(extra) - dropped} events added from stfc.phd ({dropped} already known)")
     except Exception as exc:  # noqa: BLE001
         print(f"stfc.phd backup skipped: {exc}")
+        try:
+            import phd_calendar
+            slim, dropped = phd_calendar.merge(slim, load_previous_phd())
+            print(f"stfc.phd events kept from the last good run ({dropped} now known elsewhere)")
+        except Exception as keep_exc:  # noqa: BLE001
+            print(f"Could not keep earlier stfc.phd events: {keep_exc}")
 
     slim.sort(key=lambda e: e["startUTC"] or "")
 
